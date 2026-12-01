@@ -798,6 +798,7 @@ function runEditorialContentMigration20261128Archive2026(PDO $db): void {
     $statusStmt = $db->prepare('SELECT setting_value FROM settings WHERE setting_key = :key LIMIT 1');
     $statusStmt->execute([':key' => $migrationKey]);
     if ($statusStmt->fetchColumn() === 'complete') {
+        runEditorialContentMigration20261201PuisiKongres($db);
         return;
     }
 
@@ -1056,6 +1057,207 @@ HTML,
             if ($tagId > 0) {
                 $attachTag->execute([':article_id' => $articleId, ':tag_id' => $tagId]);
             }
+        }
+    }
+
+    $completeStmt = $db->prepare(
+        "INSERT INTO settings (setting_key, setting_value) VALUES (:key, 'complete')
+         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)"
+    );
+    $completeStmt->execute([':key' => $migrationKey]);
+    runEditorialContentMigration20261201PuisiKongres($db);
+}
+
+function runEditorialContentMigration20261201PuisiKongres(PDO $db): void {
+    $migrationKey = 'content_migration_20261201_puisi_kongres_yusdi_anra';
+    $statusStmt = $db->prepare('SELECT setting_value FROM settings WHERE setting_key = :key LIMIT 1');
+    $statusStmt->execute([':key' => $migrationKey]);
+    if ($statusStmt->fetchColumn() === 'complete') {
+        runEditorialContentMigration20261201BanjarbaruKongres($db);
+        return;
+    }
+
+    // A non-login byline preserves the name on the submitted manuscript.
+    $db->exec("INSERT IGNORE INTO users (username, email, password_hash, display_name, role)
+               VALUES ('yusdi_anra_archive', 'yusdi-anra-archive@kbbsadunia.invalid', '!',
+                       'Dr. Drs. H. Yusdi Anra, M.Pd.', 'author')");
+    $authorStmt = $db->query("SELECT id FROM users WHERE username = 'yusdi_anra_archive' LIMIT 1");
+    $authorId = (int)$authorStmt->fetchColumn();
+    if ($authorId < 1) {
+        throw new RuntimeException('Editorial migration missing Yusdi Anra byline');
+    }
+
+    $db->exec("INSERT IGNORE INTO categories (name, slug, color)
+               VALUES ('Artikel dan Opini', 'artikel--opini', '#7c2d12')");
+    $categoryStmt = $db->prepare('SELECT id FROM categories WHERE slug = :slug LIMIT 1');
+    $categoryStmt->execute([':slug' => 'artikel--opini']);
+    $categoryId = (int)$categoryStmt->fetchColumn();
+    if ($categoryId < 1) {
+        throw new RuntimeException('Editorial migration missing category: artikel--opini');
+    }
+
+    $title = 'Puisi Kongres 2026: Dari Banua untuk Dunia';
+    $slug = 'puisi-kongres-2026-dari-banua-untuk-dunia-yusdi-anra';
+    $excerpt = 'Karya Yusdi Anra untuk Kongres II KBB Sadunia tentang jati diri Banjar, persaudaraan di perantauan, dan harapan agar bubuhan Banjar tetap bersatu.';
+    $content = <<<'HTML'
+<p><em>Oleh Yusdi Anra. Ditulis antara Bogor dan Jakarta pada akhir November 2026.</em></p>
+<p>Di tahun dua ribu dua puluh enam ini, kita kembali berkumpul di tanah leluhur. Tanah Banua yang selalu kita kenang. Kami hadir di Kongres II ini bukan kita tidak punya kesibukan, tapi kehadiran kita di tanah leluhur, tanah Benua karena satu panggilan, panggilan Banua, panggilan KBB Rumah Besar Kita, Rumah Juang Kita. Dari Martapura berkilau dengan intannya, dari Banjarmasin indah karena sungainya. Dari pulau Sumatra, pulau Jawa, Sulawesi, Bali, NTB, Malaysia, Singapura, Berunai dan Jazirah Asia Barat, kami datang menyatukan satu nama. Nama yang kami banggakan KERUKUNAN BUBUHAN BANJAR.</p>
+<p>Dulu datuk kita berlayar tanpa atlas, tanpa peta. Hanya bermodalkan keyakinan, do’a dan keberanian yang gigih. Datu kita membuka hutan belantara, membangun kampung. Datu kata menanam adat dan agama, agar anak dan cucunya tidak kehilangan jati dirinya sebagai orang Banjar. Agar anak dan cucunya tidak menebar kebencian, tetap bersopan santun dalam berbicara, lembut dalam bertingkah dan mulia menerima siapapun yang datang. Padatuan kita tidak pernah mengajari anak cucunya untuk mencari musuh.</p>
+<p>Kini waktunya giliran kita Keluarga Bubuhan Banjar, generasi wayahini yang tidak hanya pandai bicara, tapi generasi yang pandai bekerja, pandai berkarya. Generasi yang beradat, tahu mana cupak, mana gantang. Tidak sapamatuk sapangikih. Generasi yang sukses di Banua dan di Perantauan.</p>
+<h2>Wahai para Kongres KBB Sadunia!</h2>
+<p>Kongres bukan sekedar tempat memilih Ketua. Kongres adalah tempat kita menitipkan sebuah pesan dan harapan besar. Harapan agar KBB menjadi rumah yang indah, bak kata pepatah adat kita, ibarat pohon ditanah lapang, Pohonnya besar daunnya rindang, tempat berteduh dan berlindung. KBB tempat bertanya dan menitipkan harapan. Harapan agar KBB menjadi rumah besar, rumah yang menyatukan siapa saja yang mengaku BANJAR.</p>
+<p>Jangan Tanya apa yang KBB berikan untuk kita, tapi tanyalah apa yang sudah kau berikan untuk KBB. Ulurkan tangan untuk membantu, satu do’a untuk Banua itu sudah cukup. Jika hari ini kita sepakat untuk bersatu, maka dunia akan melihat. Bahwa orang Banjar itu orangnya rakat, ruhui, pekerja keras. Orang Banjar taat beragama, setia kawan sampai akhir HAYAT.</p>
+<h2>Selamat berkongres</h2>
+<p>Selamat kita badapatan lagi bubuhan ulun semua, kita bermusyawarah dengan penuh kebersamaan, berbeda pendapat itu indah. Jangan memecah persaudaraan kita. Ketika kongres ini selesai, kita akan kembali ke daerah masing-masing. Kita membawa oleh-oleh yang paling berharga, bukan intan dan perhiasan, Bukan Sasirangan, BUKAN WAJIK, BUKAN APAM BARABAI, tapi oleh-oleh BANJAR BERSATU.</p>
+<p><em>Antara Bogor dan Jakarta, Akhir Nopember 2026.</em></p>
+<h2>Naskah asli</h2>
+<p>Halaman pertama ditampilkan sebagai gambar utama di atas. Berikut halaman kedua naskah yang diterima redaksi.</p>
+<figure><img src="/article_images/puisi-kongres-2026-yusdi-anra-halaman-2.jpeg" alt="Halaman kedua Puisi Kongres 2026 Dari Banua untuk Dunia oleh Yusdi Anra" loading="lazy" decoding="async" width="1236" height="1600"><figcaption>Halaman kedua naskah asli. Dokumentasi KBB Sadunia.</figcaption></figure>
+HTML;
+
+    $insertArticle = $db->prepare(
+        'INSERT IGNORE INTO articles
+            (title, slug, excerpt, content, image_url, image_caption, image_credit, video_url,
+             category_id, author_id, status, featured, read_time, source_name, source_url,
+             editor_note, meta_title, meta_description, published_at)
+         SELECT
+            :title, :slug, :excerpt, :content, :image_url, :image_caption, :image_credit, NULL,
+            :category_id, :author_id, \'published\', 0, :read_time, :source_name, \'\',
+            :editor_note, :meta_title, :meta_description, :published_at
+         WHERE NOT EXISTS (SELECT 1 FROM articles WHERE slug = :check_slug)'
+    );
+    $insertArticle->execute([
+        ':title' => $title,
+        ':slug' => $slug,
+        ':excerpt' => $excerpt,
+        ':content' => $content,
+        ':image_url' => '/article_images/puisi-kongres-2026-yusdi-anra-halaman-1.jpeg',
+        ':image_caption' => 'Halaman pembuka naskah Puisi Kongres 2026: Dari Banua untuk Dunia karya Yusdi Anra.',
+        ':image_credit' => 'Dokumentasi KBB Sadunia',
+        ':category_id' => $categoryId,
+        ':author_id' => $authorId,
+        ':read_time' => '4 menit',
+        ':source_name' => 'Naskah Yusdi Anra',
+        ':editor_note' => 'Dua halaman naskah asli diterima redaksi pada 30 November 2026; teks ditranskripsikan agar dapat dibaca dan dicari.',
+        ':meta_title' => $title,
+        ':meta_description' => $excerpt,
+        ':published_at' => '2026-12-01 09:00:00',
+        ':check_slug' => $slug,
+    ]);
+
+    $articleIdStmt = $db->prepare('SELECT id FROM articles WHERE slug = :slug LIMIT 1');
+    $articleIdStmt->execute([':slug' => $slug]);
+    $articleId = (int)$articleIdStmt->fetchColumn();
+    if ($articleId < 1) {
+        throw new RuntimeException('Failed to resolve Puisi Kongres article');
+    }
+    $upsertTag = $db->prepare(
+        'INSERT INTO tags (name, slug) VALUES (:name, :slug)
+         ON DUPLICATE KEY UPDATE name = VALUES(name)'
+    );
+    $tagIdStmt = $db->prepare('SELECT id FROM tags WHERE slug = :slug LIMIT 1');
+    $attachTag = $db->prepare('INSERT IGNORE INTO article_tags (article_id, tag_id) VALUES (:article_id, :tag_id)');
+    foreach (['KBB Sadunia', 'Kongres II', 'Puisi', 'Yusdi Anra', 'Banjar Bersatu'] as $tagName) {
+        $tagSlug = strtolower(trim((string)preg_replace('/[^a-z0-9]+/i', '-', $tagName), '-'));
+        $upsertTag->execute([':name' => $tagName, ':slug' => $tagSlug]);
+        $tagIdStmt->execute([':slug' => $tagSlug]);
+        $tagId = (int)$tagIdStmt->fetchColumn();
+        if ($tagId > 0) {
+            $attachTag->execute([':article_id' => $articleId, ':tag_id' => $tagId]);
+        }
+    }
+
+    $completeStmt = $db->prepare(
+        "INSERT INTO settings (setting_key, setting_value) VALUES (:key, 'complete')
+         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)"
+    );
+    $completeStmt->execute([':key' => $migrationKey]);
+    runEditorialContentMigration20261201BanjarbaruKongres($db);
+}
+
+function runEditorialContentMigration20261201BanjarbaruKongres(PDO $db): void {
+    $migrationKey = 'content_migration_20261201_banjarbaru_kongres_kbb';
+    $statusStmt = $db->prepare('SELECT setting_value FROM settings WHERE setting_key = :key LIMIT 1');
+    $statusStmt->execute([':key' => $migrationKey]);
+    if ($statusStmt->fetchColumn() === 'complete') {
+        return;
+    }
+
+    $authorId = (int)$db->query(
+        "SELECT id FROM users ORDER BY CASE role WHEN 'admin' THEN 0 WHEN 'editor' THEN 1 ELSE 2 END, id LIMIT 1"
+    )->fetchColumn();
+    if ($authorId < 1) {
+        throw new RuntimeException('Editorial migration requires at least one user');
+    }
+    $categoryStmt = $db->prepare('SELECT id FROM categories WHERE slug = :slug LIMIT 1');
+    $categoryStmt->execute([':slug' => 'budaya-banjar']);
+    $categoryId = (int)$categoryStmt->fetchColumn();
+    if ($categoryId < 1) {
+        throw new RuntimeException('Editorial migration missing category: budaya-banjar');
+    }
+
+    $title = 'Banjarbaru Siapkan Kongres II KBB Sadunia dan Kongres Budaya Banjar VII';
+    $slug = 'banjarbaru-siapkan-kongres-ii-kbb-dan-kongres-budaya-banjar-vii';
+    $excerpt = 'Pemko Banjarbaru dan panitia membahas persiapan dua kongres yang direncanakan berlangsung 8–9 Desember 2026, termasuk penerimaan peserta, kunjungan budaya, dan stan UMKM.';
+    $content = <<<'HTML'
+<p>Pemerintah Kota Banjarbaru dan panitia menggelar rapat persiapan <strong>Kongres II KBB Sadunia</strong> serta <strong>Kongres Budaya Banjar VII</strong> di Aula Srikandi Kantor Pemko Banjarbaru pada Sabtu, 28 November 2026. Menurut laporan Rilis Kalimantan, kedua agenda itu direncanakan berlangsung pada 8–9 Desember 2026 di Hotel Grand Maya, Banjarbaru.</p>
+<p>Rapat dipimpin Wakil Ketua Panitia Drs. H. Wahyudin, M.AP. dan Sekretaris Panitia Drs. H. Tarmuji, M.Pd. Panitia serta perwakilan Pemko membahas kebutuhan penyambutan peserta dan kesiapan setiap bidang. Hasil rapat akan disampaikan kepada Wali Kota Banjarbaru Hj. Erna Lisa Halaby.</p>
+<h2>Menyiapkan sambutan dan ruang budaya</h2>
+<p>Persiapan yang dibicarakan mencakup penjemputan peserta dari Bandara Syamsudin Noor, pengenalan Kota Banjarbaru, serta rencana kunjungan ke kawasan pendulangan intan di Cempaka. Panitia juga berencana menyediakan stan UMKM untuk memperkenalkan suvenir dan kuliner khas Banjar.</p>
+<p>Panitia menargetkan sekitar 150 peserta di luar peninjau. Laporan sumber menyebut undangan dari berbagai wilayah Indonesia dan luar negeri, termasuk Malaysia, Singapura, Brunei Darussalam, dan Taiwan. Pada saat laporan terbit, kedatangan dan seluruh rangkaian acara masih berupa rencana persiapan.</p>
+<p><strong>Sumber:</strong> ringkasan redaksi berdasarkan <a href="https://www.riliskalimantan.com/2026/11/pemko-banjarbaru-dukung-penuh.html" target="_blank" rel="noopener noreferrer">laporan Rilis Kalimantan, 29 November 2026</a>.</p>
+HTML;
+
+    $insertArticle = $db->prepare(
+        'INSERT IGNORE INTO articles
+            (title, slug, excerpt, content, image_url, image_caption, image_credit, video_url,
+             category_id, author_id, status, featured, read_time, source_name, source_url,
+             editor_note, meta_title, meta_description, published_at)
+         SELECT
+            :title, :slug, :excerpt, :content, :image_url, :image_caption, :image_credit, NULL,
+            :category_id, :author_id, \'published\', 0, :read_time, :source_name, :source_url,
+            :editor_note, :meta_title, :meta_description, :published_at
+         WHERE NOT EXISTS (SELECT 1 FROM articles WHERE slug = :check_slug)'
+    );
+    $insertArticle->execute([
+        ':title' => $title,
+        ':slug' => $slug,
+        ':excerpt' => $excerpt,
+        ':content' => $content,
+        ':image_url' => '/article_images/pemko-banjarbaru-rapat-kongres-kbb-20261128.jpg',
+        ':image_caption' => 'Wakil ketua dan sekretaris panitia dalam rapat persiapan Kongres II KBB Sadunia dan Kongres Budaya Banjar VII di Banjarbaru.',
+        ':image_credit' => 'Yadie Asa / Rilis Kalimantan',
+        ':category_id' => $categoryId,
+        ':author_id' => $authorId,
+        ':read_time' => '2 menit',
+        ':source_name' => 'Rilis Kalimantan',
+        ':source_url' => 'https://www.riliskalimantan.com/2026/11/pemko-banjarbaru-dukung-penuh.html',
+        ':editor_note' => 'Ringkasan dari liputan 29 November 2026; foto rapat asli dari sumber. Kongres disebut sebagai agenda mendatang.',
+        ':meta_title' => $title,
+        ':meta_description' => $excerpt,
+        ':published_at' => '2026-11-29 12:00:00',
+        ':check_slug' => $slug,
+    ]);
+
+    $articleIdStmt = $db->prepare('SELECT id FROM articles WHERE slug = :slug LIMIT 1');
+    $articleIdStmt->execute([':slug' => $slug]);
+    $articleId = (int)$articleIdStmt->fetchColumn();
+    if ($articleId < 1) {
+        throw new RuntimeException('Failed to resolve Banjarbaru congress article');
+    }
+    $upsertTag = $db->prepare(
+        'INSERT INTO tags (name, slug) VALUES (:name, :slug)
+         ON DUPLICATE KEY UPDATE name = VALUES(name)'
+    );
+    $tagIdStmt = $db->prepare('SELECT id FROM tags WHERE slug = :slug LIMIT 1');
+    $attachTag = $db->prepare('INSERT IGNORE INTO article_tags (article_id, tag_id) VALUES (:article_id, :tag_id)');
+    foreach (['KBB Sadunia', 'Kongres II', 'Kongres Budaya Banjar', 'Banjarbaru'] as $tagName) {
+        $tagSlug = strtolower(trim((string)preg_replace('/[^a-z0-9]+/i', '-', $tagName), '-'));
+        $upsertTag->execute([':name' => $tagName, ':slug' => $tagSlug]);
+        $tagIdStmt->execute([':slug' => $tagSlug]);
+        $tagId = (int)$tagIdStmt->fetchColumn();
+        if ($tagId > 0) {
+            $attachTag->execute([':article_id' => $articleId, ':tag_id' => $tagId]);
         }
     }
 
