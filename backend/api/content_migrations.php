@@ -1275,6 +1275,7 @@ function runEditorialContentMigration20261201SundayMedia(PDO $db): void {
     $statusStmt = $db->prepare('SELECT setting_value FROM settings WHERE setting_key = :key LIMIT 1');
     $statusStmt->execute([':key' => $migrationKey]);
     if ($statusStmt->fetchColumn() === 'complete') {
+        runEditorialContentMigration20261201SundayMediaFollowup($db);
         return;
     }
 
@@ -1412,6 +1413,163 @@ HTML,
             if ($tagId > 0) {
                 $attachTag->execute([':article_id' => $articleId, ':tag_id' => $tagId]);
             }
+        }
+    }
+
+    $completeStmt = $db->prepare(
+        "INSERT INTO settings (setting_key, setting_value) VALUES (:key, 'complete')
+         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)"
+    );
+    $completeStmt->execute([':key' => $migrationKey]);
+    runEditorialContentMigration20261201SundayMediaFollowup($db);
+}
+
+/** Add Sunday media omitted from the first publication without replacing later CMS edits. */
+function runEditorialContentMigration20261201SundayMediaFollowup(PDO $db): void {
+    $migrationKey = 'content_migration_20261201_sunday_kbb_media_followup';
+    $statusStmt = $db->prepare('SELECT setting_value FROM settings WHERE setting_key = :key LIMIT 1');
+    $statusStmt->execute([':key' => $migrationKey]);
+    if ($statusStmt->fetchColumn() === 'complete') {
+        return;
+    }
+
+    $articleStmt = $db->prepare('SELECT id, content FROM articles WHERE slug = :slug LIMIT 1');
+    $updateStmt = $db->prepare(
+        'UPDATE articles SET content = :content, excerpt = :excerpt, meta_description = :meta_description WHERE id = :id'
+    );
+    $insertIntoGallery = static function (string $content, string $galleryClass, string $figures): string {
+        $galleryStart = strpos($content, 'class="kbb-gallery-grid ' . $galleryClass . '"');
+        $galleryEnd = $galleryStart === false ? false : strpos($content, '</div>', $galleryStart);
+        if ($galleryEnd === false) {
+            return $content . "\n<div class=\"kbb-gallery-grid " . $galleryClass . "\">\n" . $figures . "\n</div>";
+        }
+        return substr_replace($content, "\n" . $figures, $galleryEnd, 0);
+    };
+
+    $photoSlug = 'serba-serbi-kegiatan-pra-kongres-ii-kbb-sadunia-bogor';
+    $articleStmt->execute([':slug' => $photoSlug]);
+    $photoArticle = $articleStmt->fetch(PDO::FETCH_ASSOC);
+    if (!$photoArticle) {
+        throw new RuntimeException('Missing Sunday photo article: ' . $photoSlug);
+    }
+    $photoContent = (string)$photoArticle['content'];
+    if (strpos($photoContent, 'pra-kongres-bogor-perjalanan.jpg') === false) {
+        $photoContent = $insertIntoGallery($photoContent, 'kbb-gallery-grid--photos', <<<'HTML'
+  <figure><a href="/article_images/curated-202612/pra-kongres-bogor-perjalanan.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/pra-kongres-bogor-perjalanan.jpg" alt="Sejumlah peserta berkumpul di dekat kendaraan pada rangkaian perjalanan Pra Kongres" loading="lazy"></a><figcaption>Peserta berkumpul di sela perjalanan.</figcaption></figure>
+  <figure><a href="/article_images/curated-202612/pra-kongres-bogor-jamuan-peserta.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/pra-kongres-bogor-jamuan-peserta.jpg" alt="Sejumlah peserta Pra Kongres duduk bersama di meja makan" loading="lazy"></a><figcaption>Pertemuan peserta di luar sesi sidang.</figcaption></figure>
+HTML);
+    }
+    if (strpos($photoContent, 'pra-kongres-bogor-poster.jpg') === false) {
+        $posterSection = <<<'HTML'
+<h2>Poster Pra Kongres</h2>
+<p>Poster berikut memuat tanggal, lokasi, dan tema acara. Materi ini ditampilkan sebagai arsip informasi, terpisah dari foto kegiatan.</p>
+<div class="kbb-gallery-grid kbb-gallery-grid--posters">
+  <figure><a href="/article_images/curated-202612/pra-kongres-bogor-poster.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/pra-kongres-bogor-poster.jpg" alt="Poster Pra Kongres II KBB Sadunia, Bogor, 26 sampai 28 Oktober 2026" loading="lazy"></a><figcaption>Poster Pra Kongres II KBB Sadunia 2026.</figcaption></figure>
+</div>
+HTML;
+        $reference = '<p><strong>Rujukan kegiatan:</strong>';
+        $photoContent = strpos($photoContent, $reference) === false
+            ? $photoContent . "\n" . $posterSection
+            : str_replace($reference, $posterSection . "\n" . $reference, $photoContent);
+    }
+    $photoContent = str_replace(
+        'Seluruh gambar di halaman ini merupakan dokumentasi kegiatan, bukan ilustrasi.',
+        'Foto dalam galeri merupakan dokumentasi kegiatan; poster di bagian akhir adalah materi informasi Pra Kongres.',
+        $photoContent
+    );
+    $updateStmt->execute([
+        ':id' => $photoArticle['id'],
+        ':content' => $photoContent,
+        ':excerpt' => 'Dokumentasi asli Pra Kongres II KBB Sadunia di Bogor, 26–28 Oktober 2026: sepuluh foto kegiatan dan poster informasi acara.',
+        ':meta_description' => 'Sepuluh foto asli Pra Kongres II KBB Sadunia di Bogor, 26–28 Oktober 2026, beserta poster kegiatan dan rujukan liputan.',
+    ]);
+
+    $greetingSlug = 'ucapan-daerah-menyambut-kongres-ii-kbb-sadunia-2026';
+    $articleStmt->execute([':slug' => $greetingSlug]);
+    $greetingArticle = $articleStmt->fetch(PDO::FETCH_ASSOC);
+    if (!$greetingArticle) {
+        throw new RuntimeException('Missing Sunday greeting article: ' . $greetingSlug);
+    }
+    $greetingContent = (string)$greetingArticle['content'];
+    if (strpos($greetingContent, 'ucapan-kongres-kbb-sumbar.jpg') === false) {
+        $greetingContent = $insertIntoGallery($greetingContent, 'kbb-gallery-grid--posters', <<<'HTML'
+  <figure><a href="/article_images/curated-202612/ucapan-kongres-kbb-sumbar.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/ucapan-kongres-kbb-sumbar.jpg" alt="Poster ucapan Kongres II dari Ketua dan Wakil Ketua PW KBB Sumatera Barat" loading="lazy"></a><figcaption>PW KBB Sumatera Barat.</figcaption></figure>
+  <figure><a href="/article_images/curated-202612/ucapan-kongres-kbb-sumut.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/ucapan-kongres-kbb-sumut.jpg" alt="Poster ucapan Kongres II dari Bendahara Umum KBB Sumatera Utara" loading="lazy"></a><figcaption>Drs. H. Jumri, S.Pd., KBB Sumatera Utara.</figcaption></figure>
+HTML);
+    }
+    $updateStmt->execute([
+        ':id' => $greetingArticle['id'],
+        ':content' => $greetingContent,
+        ':excerpt' => 'Sebelas poster ucapan dari pengurus KBB di berbagai daerah menyambut Kongres II KBB Sadunia, disertai video ucapan dan tautan Instagram.',
+        ':meta_description' => 'Kumpulan sebelas poster ucapan Kongres II KBB Sadunia dari berbagai daerah, ditambah video ucapan yang dikirim pengurus.',
+    ]);
+
+    // This PP KBB poster concerns a separate election, so it has its own article.
+    $authorId = (int)$db->query(
+        "SELECT id FROM users ORDER BY CASE role WHEN 'admin' THEN 0 WHEN 'editor' THEN 1 ELSE 2 END, id LIMIT 1"
+    )->fetchColumn();
+    $categoryStmt = $db->prepare('SELECT id FROM categories WHERE slug = :slug LIMIT 1');
+    $categoryStmt->execute([':slug' => 'kegiatan-sosial']);
+    $categoryId = (int)$categoryStmt->fetchColumn();
+    if ($authorId < 1 || $categoryId < 1) {
+        throw new RuntimeException('Sunday poster article requires an author and Kegiatan Sosial category');
+    }
+    $electionTitle = 'KBB Sadunia Ucapkan Selamat kepada H. M. Yamin HR, Ketua Karang Taruna Kalsel 2026–2031';
+    $electionSlug = 'kbb-sadunia-ucapkan-selamat-yamin-karang-taruna-kalsel-2026';
+    $electionExcerpt = 'Pengurus Pusat KBB Sadunia menyampaikan ucapan selamat kepada H. M. Yamin HR melalui poster organisasi setelah ia terpilih memimpin Karang Taruna Kalimantan Selatan.';
+    $electionContent = <<<'HTML'
+<p>Pengurus Pusat dan keluarga besar Kerukunan Bubuhan Banjar (KBB) Sadunia menyampaikan ucapan selamat kepada H. M. Yamin HR atas terpilihnya sebagai Ketua Karang Taruna Provinsi Kalimantan Selatan periode 2026–2031. Ucapan itu disampaikan melalui poster organisasi yang diteruskan kepada redaksi pada 29 November 2026.</p>
+<p><a href="https://disbudporapar.banjarmasinkota.go.id/2026/11/selamat-sukses-atas-amanah-barunya.html" target="_blank" rel="noopener noreferrer">Disbudporapar Kota Banjarmasin</a> turut menyampaikan ucapan selamat pada 26 November. Menurut <a href="https://www.informasibanjarmasin.com/temu-karya-karang-taruna-kalsel-tetapkan-hm-yamin-sebagai-ketua-periode-2026-2031/" target="_blank" rel="noopener noreferrer">laporan Informasi Banjarmasin</a>, Yamin terpilih dalam Temu Karya Karang Taruna Kalsel di Banjarbaru pada hari yang sama.</p>
+<p><strong>Catatan redaksi:</strong> gambar di atas adalah poster ucapan PP KBB Sadunia, bukan foto dokumentasi Temu Karya. Poster dipublikasikan sebagai arsip pernyataan organisasi.</p>
+HTML;
+    $insertArticle = $db->prepare(
+        'INSERT IGNORE INTO articles
+            (title, slug, excerpt, content, image_url, image_caption, image_credit, video_url,
+             category_id, author_id, status, featured, read_time, source_name, source_url,
+             editor_note, meta_title, meta_description, published_at)
+         SELECT :title, :slug, :excerpt, :content, :image_url, :image_caption, :image_credit, :video_url,
+                :category_id, :author_id, \'published\', 0, :read_time, :source_name, :source_url,
+                :editor_note, :meta_title, :meta_description, :published_at
+         WHERE NOT EXISTS (SELECT 1 FROM articles WHERE slug = :check_slug)'
+    );
+    $insertArticle->execute([
+        ':title' => $electionTitle,
+        ':slug' => $electionSlug,
+        ':excerpt' => $electionExcerpt,
+        ':content' => $electionContent,
+        ':image_url' => '/article_images/curated-202612/ucapan-kbb-karang-taruna-yamin.jpg',
+        ':image_caption' => 'Poster ucapan PP KBB Sadunia kepada H. M. Yamin HR.',
+        ':image_credit' => 'Dokumentasi PP KBB Sadunia',
+        ':video_url' => '',
+        ':category_id' => $categoryId,
+        ':author_id' => $authorId,
+        ':read_time' => '1 menit',
+        ':source_name' => 'Poster PP KBB Sadunia / Disbudporapar Kota Banjarmasin',
+        ':source_url' => 'https://disbudporapar.banjarmasinkota.go.id/2026/11/selamat-sukses-atas-amanah-barunya.html',
+        ':editor_note' => 'Poster organisasi diteruskan pengurus pada 29 November 2026. Fakta terpilihnya Yamin diperiksa pada pengumuman Disbudporapar Kota Banjarmasin dan liputan Informasi Banjarmasin.',
+        ':meta_title' => $electionTitle,
+        ':meta_description' => $electionExcerpt,
+        ':published_at' => '2026-11-29 10:00:00',
+        ':check_slug' => $electionSlug,
+    ]);
+    $articleStmt->execute([':slug' => $electionSlug]);
+    $electionArticle = $articleStmt->fetch(PDO::FETCH_ASSOC);
+    if (!$electionArticle) {
+        throw new RuntimeException('Failed to resolve Sunday poster article: ' . $electionSlug);
+    }
+    $upsertTag = $db->prepare(
+        'INSERT INTO tags (name, slug) VALUES (:name, :slug)
+         ON DUPLICATE KEY UPDATE name = VALUES(name)'
+    );
+    $tagIdStmt = $db->prepare('SELECT id FROM tags WHERE slug = :slug LIMIT 1');
+    $attachTag = $db->prepare('INSERT IGNORE INTO article_tags (article_id, tag_id) VALUES (:article_id, :tag_id)');
+    foreach (['KBB Sadunia', 'Karang Taruna', 'Kalimantan Selatan'] as $tagName) {
+        $tagSlug = strtolower(trim((string)preg_replace('/[^a-z0-9]+/i', '-', $tagName), '-'));
+        $upsertTag->execute([':name' => $tagName, ':slug' => $tagSlug]);
+        $tagIdStmt->execute([':slug' => $tagSlug]);
+        $tagId = (int)$tagIdStmt->fetchColumn();
+        if ($tagId > 0) {
+            $attachTag->execute([':article_id' => $electionArticle['id'], ':tag_id' => $tagId]);
         }
     }
 
