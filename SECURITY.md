@@ -79,6 +79,7 @@ Pengujian tidak boleh menghapus data, melakukan brute force, mengirim spam, meng
 - CI menjalankan audit dependency produksi, ESLint, build Vite, Composer audit, PHP lint, dan pemeriksaan konfigurasi header.
 - CodeQL menjalankan analisis statis JavaScript dengan query keamanan tambahan.
 - Deployment berhenti bila ditemukan advisory high/critical pada dependency produksi.
+- Pada 1 Desember 2026, React Router diperbarui ke 7.18.7 untuk menutup dua advisory tingkat high ([DoS](https://github.com/advisories/GHSA-2rq8-3rm6-2w8f) dan [prototype pollution](https://github.com/advisories/GHSA-qhgm-jj2j-75wj)) pada versi sebelum 7.18.5; lockfile juga memperbarui `cross-spawn` ke 7.1.2 sehingga audit seluruh dependency tidak lagi menemukan advisory high/critical.
 - GitHub Actions dikunci ke commit SHA, bukan hanya mutable tag.
 - Dependabot memeriksa npm, Composer, dan GitHub Actions setiap minggu.
 - Kredensial FTPS hanya disimpan sebagai GitHub Actions Secrets dan deployment tidak mengunggah `.env` atau menimpa upload pengguna.
@@ -98,7 +99,7 @@ Kode yang aman tetap memerlukan operasi yang aman:
 
 ## Risiko tersisa yang diketahui
 
-- Editor Quill masih memiliki advisory npm tingkat **low** pada fitur ekspor HTML. Eksposurnya dibatasi ke dashboard terautentikasi dan hasilnya disanitasi lagi oleh DOMPurify serta HTMLPurifier. Advisory high/critical tidak diterima oleh CI.
+- Editor Quill 2.0.3 masih memiliki [advisory npm tingkat **low**](https://github.com/advisories/GHSA-v3m3-f69x-jf25) pada fitur ekspor HTML; per 1 Desember 2026 belum ada versi perbaikan dari upstream. Eksposurnya dibatasi ke dashboard terautentikasi dan hasilnya disanitasi lagi oleh DOMPurify serta HTMLPurifier. Advisory high/critical tidak diterima oleh CI.
 - Shared hosting/CDN berada di luar source code. Keamanan akun Hostinger, konfigurasi DNS, backup, WAF, dan patch platform tetap harus dijaga melalui hPanel.
 - CSP masih mengizinkan inline style agar tampilan React yang ada tidak rusak; inline script tetap tidak diizinkan.
 
