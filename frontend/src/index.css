@@ -206,6 +206,15 @@ body {
   background: #ffffff;
 }
 
+.prose-article .kbb-gallery-grid a {
+  display: block;
+}
+
+.prose-article .kbb-gallery-grid a:focus-visible {
+  outline: 3px solid var(--color-primary-600);
+  outline-offset: 3px;
+}
+
 .prose-article .kbb-gallery-grid img {
   display: block;
   width: 100%;
@@ -213,6 +222,16 @@ body {
   height: auto;
   object-fit: cover;
   margin: 0;
+}
+
+.prose-article .kbb-gallery-grid--photos img {
+  aspect-ratio: 4 / 3;
+}
+
+.prose-article .kbb-gallery-grid--posters img {
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--color-surface-50);
 }
 
 .prose-article .kbb-gallery-grid figcaption {

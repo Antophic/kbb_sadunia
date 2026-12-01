@@ -283,6 +283,9 @@ export default function ArticleDetailPage() {
   });
 
   const videoId = getYouTubeId(article.video_url);
+  const localVideoUrl = /^\/article_images\/[a-z0-9/_-]+\.mp4$/i.test(article.video_url || "")
+    ? article.video_url
+    : "";
   const opinion = isOpinionArticle(article);
   const brief = buildArticleBrief(article, opinion);
   const topicChips = buildTopicChips(article, opinion);
@@ -446,6 +449,16 @@ export default function ArticleDetailPage() {
                   />
                 </div>
               </div>
+            )}
+
+            {localVideoUrl && (
+              <section className="mb-8 border-[4px] border-surface-100 bg-surface-50 p-3">
+                <h2 className="mb-3 text-xs font-black uppercase tracking-[0.16em] text-surface-900">Video ucapan Kongres</h2>
+                <video controls preload="metadata" playsInline className="mx-auto max-h-[600px] w-full bg-black" aria-label={`Video untuk ${article.title}`}>
+                  <source src={localVideoUrl} type="video/mp4" />
+                  Peramban Anda tidak mendukung pemutar video.
+                </video>
+              </section>
             )}
 
             {/* Content Body */}

@@ -1180,6 +1180,7 @@ function runEditorialContentMigration20261201BanjarbaruKongres(PDO $db): void {
     $statusStmt = $db->prepare('SELECT setting_value FROM settings WHERE setting_key = :key LIMIT 1');
     $statusStmt->execute([':key' => $migrationKey]);
     if ($statusStmt->fetchColumn() === 'complete') {
+        runEditorialContentMigration20261201SundayMedia($db);
         return;
     }
 
@@ -1258,6 +1259,159 @@ HTML;
         $tagId = (int)$tagIdStmt->fetchColumn();
         if ($tagId > 0) {
             $attachTag->execute([':article_id' => $articleId, ':tag_id' => $tagId]);
+        }
+    }
+
+    $completeStmt = $db->prepare(
+        "INSERT INTO settings (setting_key, setting_value) VALUES (:key, 'complete')
+         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)"
+    );
+    $completeStmt->execute([':key' => $migrationKey]);
+    runEditorialContentMigration20261201SundayMedia($db);
+}
+
+function runEditorialContentMigration20261201SundayMedia(PDO $db): void {
+    $migrationKey = 'content_migration_20261201_sunday_kbb_media';
+    $statusStmt = $db->prepare('SELECT setting_value FROM settings WHERE setting_key = :key LIMIT 1');
+    $statusStmt->execute([':key' => $migrationKey]);
+    if ($statusStmt->fetchColumn() === 'complete') {
+        return;
+    }
+
+    $authorId = (int)$db->query(
+        "SELECT id FROM users ORDER BY CASE role WHEN 'admin' THEN 0 WHEN 'editor' THEN 1 ELSE 2 END, id LIMIT 1"
+    )->fetchColumn();
+    if ($authorId < 1) {
+        throw new RuntimeException('Editorial migration requires at least one user');
+    }
+
+    $categoryStmt = $db->prepare('SELECT id FROM categories WHERE slug = :slug LIMIT 1');
+    $articles = [
+        [
+            'title' => 'Serba Serbi Kegiatan Pra Kongres II KBB Sadunia di Bogor',
+            'slug' => 'serba-serbi-kegiatan-pra-kongres-ii-kbb-sadunia-bogor',
+            'excerpt' => 'Dokumentasi asli Pra Kongres II KBB Sadunia di Bogor, 26–28 Oktober 2026: suasana sidang, pertemuan antarpeserta, diskusi, dan silaturahmi.',
+            'content' => <<<'HTML'
+<p>Pra Kongres II Kerukunan Bubuhan Banjar (KBB) Sadunia berlangsung pada 26–28 Oktober 2026 di Amaryllis Boutique &amp; Resort, Puncak, Bogor. Forum ini menjadi tempat konsolidasi organisasi sebelum Kongres II di Banjarbaru. <a href="/article/pra-kongres-ii-kbb-sadunia-bogor-menuju-kongres-banjarbaru">Laporan utama Pra Kongres</a> memuat rangkuman agenda dan sumber liputannya.</p>
+<p>Berikut pilihan foto asli yang dikirimkan pengurus kepada redaksi pada 29 November 2026. Gambar memperlihatkan suasana forum dan pertemuan peserta di sela kegiatan.</p>
+<div class="kbb-gallery-note">Pilih foto untuk melihat versi utuhnya. Seluruh gambar di halaman ini merupakan dokumentasi kegiatan, bukan ilustrasi.</div>
+<div class="kbb-gallery-grid kbb-gallery-grid--photos">
+  <figure><a href="/article_images/curated-202612/pra-kongres-bogor-kebersamaan.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/pra-kongres-bogor-kebersamaan.jpg" alt="Peserta berdiri bersama pada rangkaian Pra Kongres II KBB Sadunia" loading="lazy"></a><figcaption>Peserta berkumpul pada salah satu rangkaian acara.</figcaption></figure>
+  <figure><a href="/article_images/curated-202612/pra-kongres-bogor-silaturahmi.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/pra-kongres-bogor-silaturahmi.jpg" alt="Peserta Pra Kongres berbincang di sela kegiatan" loading="lazy"></a><figcaption>Silaturahmi antarpeserta di sela agenda.</figcaption></figure>
+  <figure><a href="/article_images/curated-202612/pra-kongres-bogor-ruang-sidang.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/pra-kongres-bogor-ruang-sidang.jpg" alt="Ruang pertemuan Pra Kongres II KBB Sadunia saat diskusi berlangsung" loading="lazy"></a><figcaption>Peserta mengikuti pembahasan di ruang pertemuan.</figcaption></figure>
+  <figure><a href="/article_images/curated-202612/pra-kongres-bogor-foto-bersama.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/pra-kongres-bogor-foto-bersama.jpg" alt="Sejumlah peserta Pra Kongres II KBB Sadunia berfoto bersama di luar ruangan" loading="lazy"></a><figcaption>Foto bersama di sela rangkaian kegiatan.</figcaption></figure>
+  <figure><a href="/article_images/curated-202612/pra-kongres-bogor-panel.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/pra-kongres-bogor-panel.jpg" alt="Panel peserta pada salah satu sesi Pra Kongres II KBB Sadunia" loading="lazy"></a><figcaption>Salah satu sesi pembahasan Pra Kongres.</figcaption></figure>
+  <figure><a href="/article_images/curated-202612/pra-kongres-bogor-diskusi-teras.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/pra-kongres-bogor-diskusi-teras.jpg" alt="Peserta berdiskusi di teras lokasi Pra Kongres" loading="lazy"></a><figcaption>Obrolan peserta di luar ruang sidang.</figcaption></figure>
+  <figure><a href="/article_images/curated-202612/pra-kongres-bogor-jamuan.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/pra-kongres-bogor-jamuan.jpg" alt="Peserta Pra Kongres II KBB Sadunia makan bersama" loading="lazy"></a><figcaption>Kebersamaan peserta saat jamuan.</figcaption></figure>
+</div>
+<p><strong>Rujukan kegiatan:</strong> <a href="https://inikalsel.id/paman-birin-ajak-peserta-pra-kongres-kerukunan-bubuhan-banjar-kbb-ll-sadunia-sujud-syukur/" target="_blank" rel="noopener noreferrer">liputan inikalsel.id</a> dan <a href="https://www.gardamedia.co.id/2026/09/pengumuman-resmi-pra-kongres-kerukunan.html" target="_blank" rel="noopener noreferrer">pengumuman Pra Kongres</a>. Foto pada galeri berasal dari dokumentasi yang dikirim langsung kepada redaksi.</p>
+HTML,
+            'image_url' => '/article_images/curated-202612/pra-kongres-bogor-sidang.jpg',
+            'image_caption' => 'Peserta mengikuti sidang Pra Kongres II KBB Sadunia di Bogor.',
+            'image_credit' => 'Dokumentasi KBB Sadunia',
+            'video_url' => '',
+            'category_slug' => 'kegiatan-sosial',
+            'read_time' => '2 menit',
+            'source_name' => 'Dokumentasi KBB Sadunia',
+            'source_url' => 'https://inikalsel.id/paman-birin-ajak-peserta-pra-kongres-kerukunan-bubuhan-banjar-kbb-ll-sadunia-sujud-syukur/',
+            'editor_note' => 'Album dokumentasi yang diteruskan pengurus pada 29 November 2026. Foto acara 26–28 Oktober 2026; tidak mencampur poster ucapan Kongres Desember.',
+            'published_at' => '2026-12-01 10:15:00',
+            'tags' => ['KBB Sadunia', 'Pra Kongres', 'Bogor', 'Galeri Foto'],
+        ],
+        [
+            'title' => 'Ucapan dari Daerah Menyambut Kongres II KBB Sadunia 2026',
+            'slug' => 'ucapan-daerah-menyambut-kongres-ii-kbb-sadunia-2026',
+            'excerpt' => 'Pilihan poster ucapan dari KBB Aceh, Jambi, Jawa Barat, Jawa Timur, Kalimantan Barat, Sumatera Selatan, NTB, Amuntai HSU, dan KBB-KU menjelang Kongres II.',
+            'content' => <<<'HTML'
+<p>Menjelang Kongres II Kerukunan Bubuhan Banjar (KBB) Sadunia dan Kongres Budaya Banjar VII di Banjarbaru, pengurus dan keluarga besar KBB dari sejumlah daerah menyampaikan ucapan selamat dan sukses. Pilihan poster berikut diteruskan kepada redaksi pada 29 November 2026.</p>
+<p>Ucapan dari KBB Amuntai, Hulu Sungai Utara, tampil sebagai gambar pembuka. Poster lainnya disusun berdasarkan daerah asal agar mudah dilihat dan tidak tercampur dengan foto liputan Pra Kongres di Bogor.</p>
+<div class="kbb-gallery-note">Pilih poster untuk membaca tulisannya pada ukuran penuh. Poster merupakan materi ucapan yang dikirim pengurus, bukan foto pelaksanaan kongres.</div>
+<div class="kbb-gallery-grid kbb-gallery-grid--posters">
+  <figure><a href="/article_images/curated-202612/ucapan-kongres-kbb-aceh.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/ucapan-kongres-kbb-aceh.jpg" alt="Poster ucapan Kongres II dari Pengurus Wilayah KBB Aceh" loading="lazy"></a><figcaption>Pengurus Wilayah KBB Aceh.</figcaption></figure>
+  <figure><a href="/article_images/curated-202612/ucapan-kongres-kbb-jambi.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/ucapan-kongres-kbb-jambi.jpg" alt="Poster ucapan Kongres II dari KBB Provinsi Jambi" loading="lazy"></a><figcaption>KBB Provinsi Jambi.</figcaption></figure>
+  <figure><a href="/article_images/curated-202612/ucapan-kongres-kbb-jabar.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/ucapan-kongres-kbb-jabar.jpg" alt="Poster ucapan Kongres II dari KBB Jawa Barat" loading="lazy"></a><figcaption>KBB Jawa Barat.</figcaption></figure>
+  <figure><a href="/article_images/curated-202612/ucapan-kongres-kbb-jatim.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/ucapan-kongres-kbb-jatim.jpg" alt="Poster ucapan Kongres II dari Pengurus Wilayah KBB Jawa Timur" loading="lazy"></a><figcaption>Pengurus Wilayah KBB Jawa Timur.</figcaption></figure>
+  <figure><a href="/article_images/curated-202612/ucapan-kongres-kbb-kalbar.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/ucapan-kongres-kbb-kalbar.jpg" alt="Poster ucapan Kongres II dari Pengurus Wilayah KBB Kalimantan Barat" loading="lazy"></a><figcaption>Pengurus Wilayah KBB Kalimantan Barat.</figcaption></figure>
+  <figure><a href="/article_images/curated-202612/ucapan-kongres-kbb-sumsel.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/ucapan-kongres-kbb-sumsel.jpg" alt="Poster ucapan Kongres II dari Pengurus Wilayah KBB Sumatera Selatan" loading="lazy"></a><figcaption>Pengurus Wilayah KBB Sumatera Selatan.</figcaption></figure>
+  <figure><a href="/article_images/curated-202612/ucapan-kongres-kbb-ntb.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/ucapan-kongres-kbb-ntb.jpg" alt="Poster ucapan Kongres II dari Pengurus Wilayah KBB Nusa Tenggara Barat" loading="lazy"></a><figcaption>Pengurus Wilayah KBB Nusa Tenggara Barat.</figcaption></figure>
+  <figure><a href="/article_images/curated-202612/ucapan-kongres-kbb-ku.jpg" target="_blank" rel="noopener noreferrer"><img src="/article_images/curated-202612/ucapan-kongres-kbb-ku.jpg" alt="Poster ucapan Kongres II dari H. Herwansyah, Ketua KBB-KU" loading="lazy"></a><figcaption>H. Herwansyah, Ketua KBB-KU.</figcaption></figure>
+</div>
+<p>Video ucapan yang turut diteruskan pengurus dapat diputar pada pemutar di atas. <a href="https://www.instagram.com/reel/DgPVi0HzT-Y/" target="_blank" rel="noopener noreferrer">Tautan ucapan lain di Instagram</a> juga tersedia bagi pembaca.</p>
+<p><strong>Catatan redaksi:</strong> tanggal dan rincian acara yang tercetak pada setiap poster adalah bagian dari materi kiriman. Untuk jadwal terbaru, ikuti pengumuman panitia KBB Sadunia.</p>
+HTML,
+            'image_url' => '/article_images/curated-202612/ucapan-kongres-kbb-amuntai-hsu.jpg',
+            'image_caption' => 'Poster ucapan menyambut Kongres II dari KBB Amuntai, Hulu Sungai Utara.',
+            'image_credit' => 'Dokumentasi KBB Amuntai HSU',
+            'video_url' => '/article_images/curated-202612/ucapan-kongres-kbb-video.mp4',
+            'category_slug' => 'budaya-banjar',
+            'read_time' => '2 menit',
+            'source_name' => 'Dokumentasi KBB Sadunia',
+            'source_url' => '',
+            'editor_note' => 'Pilihan ucapan yang diteruskan pengurus pada 29 November 2026. Tanggal pada poster tidak diperlakukan sebagai konfirmasi jadwal final.',
+            'published_at' => '2026-12-01 10:00:00',
+            'tags' => ['KBB Sadunia', 'Kongres II', 'Kongres Budaya Banjar', 'Ucapan'],
+        ],
+    ];
+
+    $insertArticle = $db->prepare(
+        'INSERT IGNORE INTO articles
+            (title, slug, excerpt, content, image_url, image_caption, image_credit, video_url,
+             category_id, author_id, status, featured, read_time, source_name, source_url,
+             editor_note, meta_title, meta_description, published_at)
+         SELECT
+            :title, :slug, :excerpt, :content, :image_url, :image_caption, :image_credit, :video_url,
+            :category_id, :author_id, \'published\', 0, :read_time, :source_name, :source_url,
+            :editor_note, :meta_title, :meta_description, :published_at
+         WHERE NOT EXISTS (SELECT 1 FROM articles WHERE slug = :check_slug)'
+    );
+    $articleIdStmt = $db->prepare('SELECT id FROM articles WHERE slug = :slug LIMIT 1');
+    $upsertTag = $db->prepare(
+        'INSERT INTO tags (name, slug) VALUES (:name, :slug)
+         ON DUPLICATE KEY UPDATE name = VALUES(name)'
+    );
+    $tagIdStmt = $db->prepare('SELECT id FROM tags WHERE slug = :slug LIMIT 1');
+    $attachTag = $db->prepare('INSERT IGNORE INTO article_tags (article_id, tag_id) VALUES (:article_id, :tag_id)');
+
+    foreach ($articles as $article) {
+        $categoryStmt->execute([':slug' => $article['category_slug']]);
+        $categoryId = (int)$categoryStmt->fetchColumn();
+        if ($categoryId < 1) {
+            throw new RuntimeException('Editorial migration missing category: ' . $article['category_slug']);
+        }
+        $insertArticle->execute([
+            ':title' => $article['title'],
+            ':slug' => $article['slug'],
+            ':excerpt' => $article['excerpt'],
+            ':content' => $article['content'],
+            ':image_url' => $article['image_url'],
+            ':image_caption' => $article['image_caption'],
+            ':image_credit' => $article['image_credit'],
+            ':video_url' => $article['video_url'],
+            ':category_id' => $categoryId,
+            ':author_id' => $authorId,
+            ':read_time' => $article['read_time'],
+            ':source_name' => $article['source_name'],
+            ':source_url' => $article['source_url'],
+            ':editor_note' => $article['editor_note'],
+            ':meta_title' => $article['title'],
+            ':meta_description' => $article['excerpt'],
+            ':published_at' => $article['published_at'],
+            ':check_slug' => $article['slug'],
+        ]);
+
+        $articleIdStmt->execute([':slug' => $article['slug']]);
+        $articleId = (int)$articleIdStmt->fetchColumn();
+        if ($articleId < 1) {
+            throw new RuntimeException('Failed to resolve editorial article: ' . $article['slug']);
+        }
+        foreach ($article['tags'] as $tagName) {
+            $tagSlug = strtolower(trim((string)preg_replace('/[^a-z0-9]+/i', '-', $tagName), '-'));
+            $upsertTag->execute([':name' => $tagName, ':slug' => $tagSlug]);
+            $tagIdStmt->execute([':slug' => $tagSlug]);
+            $tagId = (int)$tagIdStmt->fetchColumn();
+            if ($tagId > 0) {
+                $attachTag->execute([':article_id' => $articleId, ':tag_id' => $tagId]);
+            }
         }
     }
 
