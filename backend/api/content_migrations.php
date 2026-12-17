@@ -1430,6 +1430,7 @@ function runEditorialContentMigration20261201SundayMediaFollowup(PDO $db): void 
     $statusStmt = $db->prepare('SELECT setting_value FROM settings WHERE setting_key = :key LIMIT 1');
     $statusStmt->execute([':key' => $migrationKey]);
     if ($statusStmt->fetchColumn() === 'complete') {
+        runEditorialContentMigration20261217KongresII($db);
         return;
     }
 
@@ -1570,6 +1571,177 @@ HTML;
         $tagId = (int)$tagIdStmt->fetchColumn();
         if ($tagId > 0) {
             $attachTag->execute([':article_id' => $electionArticle['id'], ':tag_id' => $tagId]);
+        }
+    }
+
+    $completeStmt = $db->prepare(
+        "INSERT INTO settings (setting_key, setting_value) VALUES (:key, 'complete')
+         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)"
+    );
+    $completeStmt->execute([':key' => $migrationKey]);
+    runEditorialContentMigration20261217KongresII($db);
+}
+
+/** Publish the December congress reports shared by KBB's editorial group. */
+function runEditorialContentMigration20261217KongresII(PDO $db): void {
+    $migrationKey = 'content_migration_20261217_kongres_ii_reports';
+    $statusStmt = $db->prepare('SELECT setting_value FROM settings WHERE setting_key = :key LIMIT 1');
+    $statusStmt->execute([':key' => $migrationKey]);
+    if ($statusStmt->fetchColumn() === 'complete') {
+        return;
+    }
+
+    $authorId = (int)$db->query(
+        "SELECT id FROM users ORDER BY CASE role WHEN 'admin' THEN 0 WHEN 'editor' THEN 1 ELSE 2 END, id LIMIT 1"
+    )->fetchColumn();
+    if ($authorId < 1) {
+        throw new RuntimeException('Congress reports require an editorial author');
+    }
+
+    $articles = [
+        [
+            'title' => 'Bubuhan Banjar dari Malaysia dan Singapura Tiba di Banua untuk Kongres II',
+            'slug' => 'bubuhan-banjar-malaysia-singapura-tiba-untuk-kongres-ii',
+            'excerpt' => 'Rombongan bubuhan Banjar dari Malaysia dan Singapura disambut keluarga serta panitia di Banjarmasin sebelum mengikuti Kongres II KBB Sadunia di Banjarbaru.',
+            'content' => <<<'HTML'
+<p>Rombongan bubuhan Banjar dari Malaysia dan Singapura tiba di Banjarmasin pada 8 Desember 2026. Keluarga dan panitia menyambut mereka sebelum peserta melanjutkan perjalanan ke Banjarbaru untuk mengikuti Kongres II Kerukunan Bubuhan Banjar (KBB) Sadunia.</p>
+<p>Perjumpaan itu menghubungkan warga Banjar di Banua dengan keluarga besar yang menetap di luar negeri. Rangkaian kongres pada 8–10 Desember memberi ruang untuk mempererat hubungan antarkomunitas, termasuk membicarakan cara generasi muda di perantauan mengenal bahasa dan budaya Banjar.</p>
+<p>Kongres Budaya Banjar VII, seminar, dan pameran usaha daerah turut menjadi bagian dari rangkaian pertemuan. Foto di atas memperlihatkan penyambutan rombongan, bukan suasana sidang kongres.</p>
+<p><strong>Sumber:</strong> ringkasan redaksi berdasarkan <a href="https://kbbsadunia.org/post/view/Dari%20Malaysia%20dan%20Singapura,%20Bubuhan%20Banjar%20Disambut%20Keluarga%20di%20Banua/156" target="_blank" rel="noopener noreferrer">laporan Media KBB, 8 Desember 2026</a>.</p>
+HTML,
+            'image_url' => '/article_images/curated-202612/kongres-ii/kedatangan-bubuhan-malaysia-singapura.jpg',
+            'image_caption' => 'Penyambutan bubuhan Banjar dari luar negeri saat tiba di Banjarmasin menjelang Kongres II.',
+            'category_slug' => 'kegiatan-sosial',
+            'source_url' => 'https://kbbsadunia.org/post/view/Dari%20Malaysia%20dan%20Singapura,%20Bubuhan%20Banjar%20Disambut%20Keluarga%20di%20Banua/156',
+            'published_at' => '2026-12-08 10:32:00',
+            'tags' => ['KBB Sadunia', 'Kongres II KBB', 'Diaspora Banjar', 'Malaysia', 'Singapura'],
+        ],
+        [
+            'title' => 'Musik Banjar Sambut Peserta Kongres II di Hotel Grand Maya',
+            'slug' => 'musik-banjar-sambut-peserta-kongres-ii-grand-maya',
+            'excerpt' => 'Peserta dari berbagai wilayah mulai berdatangan ke Hotel Grand Maya, Banjarbaru, pada hari pertama Kongres II KBB Sadunia dan disambut suasana kekeluargaan.',
+            'content' => <<<'HTML'
+<p>Peserta Kongres II KBB Sadunia mulai berdatangan ke Hotel Grand Maya, Banjarbaru, pada Selasa, 8 Desember 2026. Musik Banjar mengiringi penyambutan, sementara para peserta dari berbagai wilayah kembali bertemu dengan kerabat dan rekan yang lama terpisah jarak.</p>
+<p>Di area penerimaan peserta, panitia membantu proses kedatangan dan persiapan agenda. Pertemuan tiga hari ini mempertemukan utusan wilayah untuk mengikuti kongres organisasi, Kongres Budaya Banjar VII, seminar, pameran UMKM, dan promosi potensi Kalimantan Selatan.</p>
+<p>Foto di atas adalah dokumentasi penerimaan peserta di lokasi acara. Liputan pembukaan dan hasil sidang tersedia sebagai berita tersendiri di portal ini.</p>
+<p><strong>Sumber:</strong> ringkasan redaksi berdasarkan <a href="https://kbbsadunia.org/post/view/Musik%20Banjar%20Menyambut,%20Canda%20Perantau%20Mengisi%20Grand%20Maya/157" target="_blank" rel="noopener noreferrer">laporan Media KBB, 8 Desember 2026</a>.</p>
+HTML,
+            'image_url' => '/article_images/curated-202612/kongres-ii/penyambutan-peserta-grand-maya.jpg',
+            'image_caption' => 'Panitia menerima peserta Kongres II KBB Sadunia di Hotel Grand Maya, Banjarbaru.',
+            'category_slug' => 'kegiatan-sosial',
+            'source_url' => 'https://kbbsadunia.org/post/view/Musik%20Banjar%20Menyambut,%20Canda%20Perantau%20Mengisi%20Grand%20Maya/157',
+            'published_at' => '2026-12-08 13:35:00',
+            'tags' => ['KBB Sadunia', 'Kongres II KBB', 'Banjarbaru', 'Silaturahmi'],
+        ],
+        [
+            'title' => 'Sekitar Seribu Peserta Hadiri Pembukaan Kongres II KBB Sadunia',
+            'slug' => 'seribu-peserta-pembukaan-kongres-ii-kbb-sadunia-banjarbaru',
+            'excerpt' => 'Pembukaan Kongres II KBB Sadunia di Banjarbaru mempertemukan utusan dalam dan luar negeri, menampilkan budaya Banjar, serta membuka peluang kerja sama UMKM.',
+            'content' => <<<'HTML'
+<p>Sekitar seribu orang menghadiri pembukaan Kongres II KBB Sadunia di Banjarbaru pada Selasa, 8 Desember 2026, menurut laporan Media KBB. Perwakilan daerah di Indonesia dan utusan luar negeri, termasuk dari Malaysia dan Singapura, berkumpul bersama tokoh masyarakat dan pemerintah daerah.</p>
+<p>Tarian adat Banjar mengawali pertemuan. Produk pelaku usaha lokal juga ditampilkan melalui pameran UMKM. Pada kesempatan itu, KBB Pusat dan Pemerintah Kota Banjarbaru menandatangani nota kesepahaman untuk pengembangan UMKM di kota tuan rumah.</p>
+<p>Ketua Umum KBB Sadunia H. Sahbirin Noor mengajak peserta menjaga semangat <em>waja sampai kaputing</em> dan menyampaikan harapan agar bubuhan Banjar menanam seribu pohon. Ajakan menanam pohon tersebut adalah harapan yang disampaikan dalam acara, bukan laporan bahwa penanaman sudah terlaksana.</p>
+<p><strong>Sumber:</strong> ringkasan redaksi berdasarkan <a href="https://kbbsadunia.org/post/view/Seribu%20Orang%20Hadiri%20Pembukaan%20Kongres%20KBB%20Sadunia%20II,%20dari%20Kisah%20Perantau%20hingga%20Harapan%20Menanam%20Seribu%20Pohon/158" target="_blank" rel="noopener noreferrer">laporan Media KBB</a> dan <a href="https://suratkabardigital.com/kongres-kerukunan-bubuhan-banjar-sadunia-kkb-ii-dan-budaya-banjar-vii-sukses-digelar-di-banjarbaru/" target="_blank" rel="noopener noreferrer">liputan Surat Kabar Digital</a>.</p>
+HTML,
+            'image_url' => '/article_images/curated-202612/kongres-ii/pembukaan-kongres-kbb.jpg',
+            'image_caption' => 'Peserta menghadiri pembukaan Kongres II KBB Sadunia dan Kongres Budaya Banjar VII di Banjarbaru.',
+            'category_slug' => 'budaya-banjar',
+            'source_url' => 'https://kbbsadunia.org/post/view/Seribu%20Orang%20Hadiri%20Pembukaan%20Kongres%20KBB%20Sadunia%20II,%20dari%20Kisah%20Perantau%20hingga%20Harapan%20Menanam%20Seribu%20Pohon/158',
+            'published_at' => '2026-12-08 21:03:00',
+            'tags' => ['KBB Sadunia', 'Kongres II KBB', 'Kongres Budaya Banjar VII', 'UMKM', 'Banjarbaru'],
+        ],
+        [
+            'title' => 'Sidang Pleno Kongres II KBB Dengarkan Pandangan 25 DPW',
+            'slug' => 'sidang-pleno-kongres-ii-kbb-pandangan-25-dpw',
+            'excerpt' => 'Setelah tata tertib disahkan, 25 dewan pimpinan wilayah menyampaikan pandangan dalam sidang pleno Kongres II KBB Sadunia di Banjarbaru.',
+            'content' => <<<'HTML'
+<p>Sidang pleno Kongres II KBB Sadunia di Banjarbaru pada Rabu, 9 Desember 2026, memberi giliran kepada 25 Dewan Pimpinan Wilayah (DPW) untuk menyampaikan pandangan. Tahap itu berlangsung sebelum forum memilih ketua umum.</p>
+<p>Menurut Media KBB, peserta lebih dulu mengesahkan tata tertib persidangan. Forum kemudian memilih Dr. Ir. H. Irianto Lambrie, M.M. sebagai ketua sidang pleno, didampingi Alamsyah dan H. Apriansyah sebagai anggota pimpinan sidang. Setelah itu, para ketua DPW membawa pandangan wilayah masing-masing ke forum.</p>
+<p>Penyampaian pandangan menjadi bagian dari proses musyawarah organisasi. Hasil pemilihan ketua umum dilaporkan terpisah agar urutan pembahasan dan keputusan kongres tetap jelas.</p>
+<p><strong>Sumber:</strong> ringkasan redaksi berdasarkan <a href="https://kbbsadunia.org/post/view/Irianto%20Lambrie%20Pimpin%20Pleno,%2025%20DPW%20Sampaikan%20Pandangan/159" target="_blank" rel="noopener noreferrer">laporan Media KBB, 9 Desember 2026</a>.</p>
+HTML,
+            'image_url' => '/article_images/curated-202612/kongres-ii/sidang-pleno-25-dpw.jpg',
+            'image_caption' => 'Pimpinan sidang dalam rangkaian pleno Kongres II KBB Sadunia di Banjarbaru.',
+            'category_slug' => 'kegiatan-sosial',
+            'source_url' => 'https://kbbsadunia.org/post/view/Irianto%20Lambrie%20Pimpin%20Pleno,%2025%20DPW%20Sampaikan%20Pandangan/159',
+            'published_at' => '2026-12-09 14:36:00',
+            'tags' => ['KBB Sadunia', 'Kongres II KBB', 'Sidang Pleno', 'DPW KBB'],
+        ],
+        [
+            'title' => 'Paman Birin Kembali Pimpin KBB Sadunia Periode 2026–2030',
+            'slug' => 'paman-birin-kembali-pimpin-kbb-sadunia-2026-2030',
+            'excerpt' => 'Sebanyak 25 DPW menyepakati H. Sahbirin Noor atau Paman Birin kembali memimpin KBB Sadunia secara aklamasi dalam Kongres II di Banjarbaru.',
+            'content' => <<<'HTML'
+<p>H. Sahbirin Noor, yang akrab disapa Paman Birin, kembali dipercaya memimpin Kerukunan Bubuhan Banjar (KBB) Sadunia untuk periode 2026–2030. Sebanyak 25 Dewan Pimpinan Wilayah (DPW) menyepakati pilihan itu secara aklamasi dalam Kongres II di Banjarbaru pada Rabu, 9 Desember 2026.</p>
+<p>Pemilihan berlangsung setelah para ketua DPW menyampaikan pandangan dalam sidang pleno yang dipimpin Irianto Lambrie bersama Alamsyah dan Apriansyah. Keputusan tersebut memberi Paman Birin mandat untuk melanjutkan penguatan hubungan warga Banjar di kampung halaman dan perantauan.</p>
+<p>Laporan Prokal pada 10 Desember menguatkan hasil aklamasi dan menyebut kongres berlangsung 8–10 Desember. Foto di atas adalah dokumentasi Paman Birin berbicara pada rangkaian kongres, bersumber dari Media KBB.</p>
+<p><strong>Sumber:</strong> ringkasan redaksi berdasarkan <a href="https://kbbsadunia.org/post/view/Satu%20Suara%20dari%2025%20DPW,%20Paman%20Birin%20Kembali%20Pimpin%20KBB%20Sa%20Dunia%20Periode%202026-2030/160" target="_blank" rel="noopener noreferrer">laporan Media KBB</a> dan <a href="https://www.prokal.co/nasional/2612100013/aklamasi-paman-birin-kembali-pimpin-kerukunan-bubuhan-banjar-sadunia" target="_blank" rel="noopener noreferrer">laporan Prokal</a>.</p>
+HTML,
+            'image_url' => '/article_images/curated-202612/kongres-ii/pemilihan-ketua-umum.jpg',
+            'image_caption' => 'H. Sahbirin Noor berbicara dalam rangkaian Kongres II KBB Sadunia di Banjarbaru.',
+            'category_slug' => 'kegiatan-sosial',
+            'source_url' => 'https://kbbsadunia.org/post/view/Satu%20Suara%20dari%2025%20DPW,%20Paman%20Birin%20Kembali%20Pimpin%20KBB%20Sa%20Dunia%20Periode%202026-2030/160',
+            'published_at' => '2026-12-09 15:26:00',
+            'tags' => ['KBB Sadunia', 'Kongres II KBB', 'Paman Birin', 'DPW KBB'],
+        ],
+    ];
+
+    $categoryStmt = $db->prepare('SELECT id FROM categories WHERE slug = :slug LIMIT 1');
+    $insertArticle = $db->prepare(
+        'INSERT IGNORE INTO articles
+            (title, slug, excerpt, content, image_url, image_caption, image_credit, video_url,
+             category_id, author_id, status, featured, read_time, source_name, source_url,
+             editor_note, meta_title, meta_description, published_at)
+         SELECT :title, :slug, :excerpt, :content, :image_url, :image_caption, :image_credit, NULL,
+                :category_id, :author_id, \'published\', 0, \'2 menit\', \'Media KBB Sadunia\', :source_url,
+                :editor_note, :meta_title, :meta_description, :published_at
+         WHERE NOT EXISTS (SELECT 1 FROM articles WHERE slug = :check_slug)'
+    );
+    $articleIdStmt = $db->prepare('SELECT id FROM articles WHERE slug = :slug LIMIT 1');
+    $upsertTag = $db->prepare(
+        'INSERT INTO tags (name, slug) VALUES (:name, :slug)
+         ON DUPLICATE KEY UPDATE name = VALUES(name)'
+    );
+    $tagIdStmt = $db->prepare('SELECT id FROM tags WHERE slug = :slug LIMIT 1');
+    $attachTag = $db->prepare('INSERT IGNORE INTO article_tags (article_id, tag_id) VALUES (:article_id, :tag_id)');
+
+    foreach ($articles as $article) {
+        $categoryStmt->execute([':slug' => $article['category_slug']]);
+        $categoryId = (int)$categoryStmt->fetchColumn();
+        if ($categoryId < 1) {
+            throw new RuntimeException('Congress report missing category: ' . $article['category_slug']);
+        }
+        $insertArticle->execute([
+            ':title' => $article['title'],
+            ':slug' => $article['slug'],
+            ':excerpt' => $article['excerpt'],
+            ':content' => $article['content'],
+            ':image_url' => $article['image_url'],
+            ':image_caption' => $article['image_caption'],
+            ':image_credit' => 'Foto: Media KBB Sadunia',
+            ':category_id' => $categoryId,
+            ':author_id' => $authorId,
+            ':source_url' => $article['source_url'],
+            ':editor_note' => 'Ringkasan orisinal dari Media KBB; foto kegiatan diambil dari liputan yang sama.',
+            ':meta_title' => $article['title'],
+            ':meta_description' => $article['excerpt'],
+            ':published_at' => $article['published_at'],
+            ':check_slug' => $article['slug'],
+        ]);
+
+        $articleIdStmt->execute([':slug' => $article['slug']]);
+        $articleId = (int)$articleIdStmt->fetchColumn();
+        if ($articleId < 1) {
+            throw new RuntimeException('Failed to resolve congress report: ' . $article['slug']);
+        }
+        foreach ($article['tags'] as $tagName) {
+            $tagSlug = strtolower(trim((string)preg_replace('/[^a-z0-9]+/i', '-', $tagName), '-'));
+            $upsertTag->execute([':name' => $tagName, ':slug' => $tagSlug]);
+            $tagIdStmt->execute([':slug' => $tagSlug]);
+            $tagId = (int)$tagIdStmt->fetchColumn();
+            if ($tagId > 0) {
+                $attachTag->execute([':article_id' => $articleId, ':tag_id' => $tagId]);
+            }
         }
     }
 

@@ -43,7 +43,11 @@ export default function CalendarPage() {
         <CalendarDays size={20} className="text-primary-700" /> {t("calendar.upcoming")}
       </h2>
       <div className="space-y-4 mb-10">
-        {upcoming.map((e) => <EventCard key={e.id} event={e} isPast={false} />)}
+        {upcoming.length ? upcoming.map((e) => <EventCard key={e.id} event={e} isPast={false} />) : (
+          <p className="rounded-lg border border-surface-200 bg-white p-5 text-sm text-surface-600">
+            Belum ada agenda mendatang yang diumumkan. Informasi baru akan ditampilkan setelah jadwal dikonfirmasi panitia.
+          </p>
+        )}
       </div>
 
       <h2 className="text-lg font-bold text-surface-500 mb-4 flex items-center gap-2">
